@@ -154,8 +154,19 @@ class ManipulatorDescription():
                 )
             super().__init__(gripper)
             if (gripper.arm.MANIPULATOR_MODEL == KinovaGen3Dof6.MANIPULATOR_MODEL or
-                    gripper.arm.MANIPULATOR_MODEL == KinovaGen3Dof7.MANIPULATOR_MODEL):
-                self.parameters[gripper.USE_CONTROLLERS] = False
+                    gripper.arm.MANIPULATOR_MODEL == KinovaGen3Dof7.MANIPULATOR_MODEL):# Only disable controllers if not in simulation mode
+                # If gripper config has USE_CONTROLLERS key set explicitly, respect it
+                if gripper.USE_CONTROLLERS not in gripper.urdf_parameters:
+                    # Not explicitly set - use default behavior
+                    # Check if we're in simulation by looking for sim parameters
+                    urdf_params = gripper.get_urdf_parameters()
+                    is_sim = (urdf_params.get(gripper.SIM_GAZEBO, False) or
+                            urdf_params.get(gripper.SIM_IGNITION, False) or
+                            urdf_params.get(gripper.SIM_ISAAC, False) or
+                            urdf_params.get(gripper.USE_FAKE_HARDWARE, False))
+                    # Disable controllers only for real hardware (not simulation)
+                    if not is_sim:
+                        self.parameters[gripper.USE_CONTROLLERS] = False
 
     class LiftDescription(BaseDescription):
 
